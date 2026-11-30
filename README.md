@@ -9,6 +9,10 @@
 - `trainer.js`: ôn tập, thi thử, chấm điểm, đồng hồ, thống kê, ghi chú và xuất/nhập tiến độ dùng chung.
 - `data/certs.json`: danh sách tab cert.
 - `data/ccar-p.json`: toàn bộ 126 câu CCAR-P, giải thích tiếng Việt và liên kết domain/bài học.
+- `data/ccao-f.json`: 119 câu CCAO-F (Associate Foundations), giải thích tiếng Việt và liên kết domain/bài học.
+- `data/cca-f.json`: 131 câu CCA-F (Architect Foundations), giải thích tiếng Việt và liên kết chương trình CCAR-F trên trang guide. Giữ mã `CCA-F` theo nguồn.
+
+Câu CCAO-F số 105 giữ đáp án gốc nhưng được đánh dấu độ tin cậy thấp vì thứ tự bước trong nguồn cần kiểm chứng; ghi chú được nêu ngay trong giải thích.
 
 ## Thêm cert hoặc môn học
 

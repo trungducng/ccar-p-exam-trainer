@@ -5,6 +5,18 @@
       "code": "CCAR-P",
       "title": "Claude Certified Architect – Professional",
       "file": "./ccar-p.json"
+    },
+    {
+      "id": "ccao-f",
+      "code": "CCAO-F",
+      "title": "Claude Certified Associate – Foundations",
+      "file": "./ccao-f.json"
+    },
+    {
+      "id": "cca-f",
+      "code": "CCA-F",
+      "title": "Claude Certified Architect – Foundations",
+      "file": "./cca-f.json"
     }
   ]
 }
