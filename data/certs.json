@@ -1,0 +1,10 @@
+{
+  "certs": [
+    {
+      "id": "ccar-p",
+      "code": "CCAR-P",
+      "title": "Claude Certified Architect – Professional",
+      "file": "./ccar-p.json"
+    }
+  ]
+}
