@@ -1,4 +1,4 @@
-function startTrainer(DATA){
+function startTrainer(DATA,publishedProgress=null){
 const T={vi:{
 sub:"Bộ đề luyện thi",mStudy:"Ôn tập",mExam:"Thi thử",mStats:"Thống kê",
 lSearch:"Tìm trong đề",searchHint:"Gõ có dấu hay không dấu đều tìm được.",phSearch:"Tìm theo từ khoá…",
@@ -92,6 +92,17 @@ const Q=DATA.topics.flatMap(t=>t.questions),BY=Object.fromEntries(Q.map(q=>[q.id
 let memory=null,storageOK=true;
 const store={get(){try{memory=localStorage.getItem(KEY);return memory}catch(e){storageOK=false;return memory}},set(v){memory=v;try{localStorage.setItem(KEY,v)}catch(e){storageOK=false}}};
 let saved={};try{saved=JSON.parse(store.get()||'{}')||{}}catch(e){}
+let appliedPublishedProgress=false;
+if(publishedProgress&&saved.snapshotRevision!==publishedProgress.revision){
+ const previous=memory;
+ if(previous!==null){
+  try{localStorage.setItem(KEY+'.before-snapshot.'+publishedProgress.revision,previous)}
+  catch(e){throw Error('Không thể sao lưu tiến độ hiện tại. Hãy xuất tiến độ rồi giải phóng bộ nhớ trình duyệt và thử lại. / Could not back up local progress; export it and free browser storage before retrying.')}
+ }
+ saved={...saved,p:publishedProgress.data.p,history:publishedProgress.data.history,snapshotRevision:publishedProgress.revision};
+ appliedPublishedProgress=true;
+}
+const snapshotRevision=saved.snapshotRevision||null;
 const shared=readSharedSettings();
 let L=(shared.lang||saved.lang)==='en'?'en':'vi',theme=shared.theme||saved.theme||document.documentElement.dataset.theme;
 let S={mode:'study',f:{topic:'all',status:'all',type:'all',q:''},p:{},history:[],cur:null,exam:null,reviewWrongOnly:false};
@@ -105,8 +116,14 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],t=k
 const tx=o=>o?(o.en||'')+(L==='vi'&&o.vi?`<span class="gloss">${o.vi}</span>`:''):'';
 const plain=s=>{const e=document.createElement('div');e.innerHTML=s||'';return e.textContent||''},norm=s=>plain(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').toLowerCase(),pad2=n=>String(n).padStart(2,'0'),mmss=n=>`${pad2(Math.floor(n/60))}:${pad2(Math.floor(n%60))}`;
 const searchText=Object.fromEntries(Q.map(q=>[q.id,norm(JSON.stringify([q.stem,q.afterCode,q.options,q.rows,q.blanks,q.explain,q.code]))]));
+function storageNote(){
+ const message=t(storageOK?'okStore':'noStore');
+ if(!publishedProgress)return message;
+ const when=new Date(publishedProgress.exportedAt).toLocaleString(L==='vi'?'vi-VN':'en-GB');
+ return message+' '+(L==='vi'?'Bản tiến độ chung: '+when+'. Phần làm tiếp chỉ lưu trên thiết bị này.':'Published progress: '+when+'. Further changes stay on this device.');
+}
 function pget(q){return S.p[q.id]||(S.p[q.id]={a:emptyA(q),done:0,ok:null,flag:0,note:'',n:0})}
-function persist(){try{localStorage.setItem('examtrainer.settings',JSON.stringify({lang:L,theme}))}catch(e){}store.set(JSON.stringify({v:2,lang:L,theme,p:S.p,history:S.history,exam:S.exam}));if($('#storeNote'))$('#storeNote').textContent=t(storageOK?'okStore':'noStore')}
+function persist(){try{localStorage.setItem('examtrainer.settings',JSON.stringify({lang:L,theme}))}catch(e){}store.set(JSON.stringify({v:2,lang:L,theme,p:S.p,history:S.history,exam:S.exam,snapshotRevision}));if($('#storeNote'))$('#storeNote').textContent=storageNote()}
 function counts(q,a){a=a||emptyA(q);const need=q.type==='mcq'?q.answer.length:q.type==='yesno'?q.rows.length:q.blanks.length;const n=q.type==='mcq'?a.length:a.filter(v=>v!==null&&v!==undefined&&v!=='').length;return {n,need,full:n===need}}
 function isCorrect(q,a){if(!counts(q,a).full)return false;return q.type==='mcq'?q.answer.every(k=>a.includes(k)):q.type==='yesno'?q.rows.every((r,i)=>r.a===a[i]):q.blanks.every((b,i)=>b.a===a[i])}
 function any(q,a){return counts(q,a).n>0}
@@ -119,7 +136,7 @@ function head(title,lead,right=''){return `<div class="head"><div><h2>${title}</
 function translate(){document.getElementById('markCode').textContent=DATA.meta.code;document.title=DATA.meta.code+' · '+(DATA.meta.title.en||'Exam Trainer');document.querySelector('meta[name=description]').content=DATA.meta.code+' · '+(DATA.meta.title.en||'Exam Trainer');document.querySelector('#certTabs').setAttribute('aria-label',L==='vi'?'Chứng chỉ':'Certifications');document.documentElement.lang=L;document.documentElement.dataset.theme=theme;$$('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));$$('[data-t-ph]').forEach(e=>e.placeholder=t(e.dataset.tPh));$$('[data-mode]').forEach(e=>e.setAttribute('aria-pressed',e.dataset.mode===S.mode));$$('[data-lang]').forEach(e=>e.setAttribute('aria-pressed',e.dataset.lang===L))}
 function filterRows(key,rows){return rows.map(([value,name,cl,n])=>`<button class="srow" data-f-key="${key}" data-v="${value}" aria-pressed="${S.f[key]===value}"><span class="dot ${cl}"></span><span class="nm">${t(name)}</span><span class="ct">${n}</span></button>`).join('')}
 function meter(s){return `<div class="meter"><i style="width:${s.c/s.total*100||0}%"></i><i class="bad" style="width:${s.w/s.total*100||0}%"></i></div>`}
-function rail(){const s=stats();$('#fStatus').innerHTML=filterRows('status',[['all','sAll','',Q.length],['todo','sTodo','',Q.filter(q=>!S.p[q.id]?.done).length],['right','sRight','g',s.c],['wrong','sWrong','r',s.w],['flag','sFlag','f',s.f]]);$('#fTypeBlk').hidden=new Set(Q.map(q=>q.type)).size<2;$('#fType').innerHTML=filterRows('type',[['all','kAll','',Q.length],['mcq','kMcq','m-mcq',Q.filter(q=>q.type==='mcq').length],['yesno','kYesno','m-yesno',Q.filter(q=>q.type==='yesno').length],['dropdown','kDrop','m-drop',Q.filter(q=>q.type==='dropdown').length]]);$('#fTopics').innerHTML=[{n:'all',title:{en:t('sAll')},questions:Q},...DATA.topics].map(x=>{const s=stats(x.questions);return `<button class="trow" data-f-key="topic" data-v="${x.n}" aria-pressed="${S.f.topic==x.n}"><span class="nm">${x.n==='all'?t('sAll'):tx(x.title)}</span><span class="ct">${s.d}/${s.total}</span>${meter(s)}</button>`}).join('');$('#dataButtons').innerHTML=[['export','down','bExport'],['import','up','bImport'],['reset','trash','bReset']].map(([a,i,k])=>`<button class="vrow ${a==='reset'?'danger':''}" data-act="${a}">${icon(i)}<span>${t(k)}</span></button>`).join('');$('#storeNote').textContent=t(storageOK?'okStore':'noStore')}
+function rail(){const s=stats();$('#fStatus').innerHTML=filterRows('status',[['all','sAll','',Q.length],['todo','sTodo','',Q.filter(q=>!S.p[q.id]?.done).length],['right','sRight','g',s.c],['wrong','sWrong','r',s.w],['flag','sFlag','f',s.f]]);$('#fTypeBlk').hidden=new Set(Q.map(q=>q.type)).size<2;$('#fType').innerHTML=filterRows('type',[['all','kAll','',Q.length],['mcq','kMcq','m-mcq',Q.filter(q=>q.type==='mcq').length],['yesno','kYesno','m-yesno',Q.filter(q=>q.type==='yesno').length],['dropdown','kDrop','m-drop',Q.filter(q=>q.type==='dropdown').length]]);$('#fTopics').innerHTML=[{n:'all',title:{en:t('sAll')},questions:Q},...DATA.topics].map(x=>{const s=stats(x.questions);return `<button class="trow" data-f-key="topic" data-v="${x.n}" aria-pressed="${S.f.topic==x.n}"><span class="nm">${x.n==='all'?t('sAll'):tx(x.title)}</span><span class="ct">${s.d}/${s.total}</span>${meter(s)}</button>`}).join('');$('#dataButtons').innerHTML=[['export','down','bExport'],['import','up','bImport'],['reset','trash','bReset']].map(([a,i,k])=>`<button class="vrow ${a==='reset'?'danger':''}" data-act="${a}">${icon(i)}<span>${t(k)}</span></button>`).join('');$('#storeNote').textContent=storageNote()}
 function keys(){return `<div class="blk"><div class="lbl">${t('keysTitle')}</div><div class="keys">${[['A–D','kPick'],['↵','kCheck'],['F','kFlag'],['← →','kNav'],['/','kSearch']].map(([k,v])=>`<kbd>${k}</kbd><span>${t(v)}</span>`).join('')}</div></div>`}
 function bigbar(c,w,total,pick=false){return `<div class="bigbar"><i class="${pick?'pick':''}" style="width:${total?100*c/total:0}%"></i><i class="bad" style="width:${total?100*w/total:0}%"></i></div>`}
 function kv(k,v){return `<div class="kv"><span>${t(k)}</span><b>${v}</b></div>`}
@@ -169,6 +186,7 @@ window.addEventListener('beforeunload',persist);
 document.querySelector('#certTabs').addEventListener('click',persist);
 window.addEventListener('keydown',e=>{if(e.key==='Escape')document.activeElement?.blur()});
 render();
+if(appliedPublishedProgress)persist();
 setInterval(()=>{if(!S.exam)return;const n=leftSeconds();if(n!==null&&n<=0){submit(true);return}['timerHead','timerAside'].forEach(id=>{const el=document.getElementById(id);if(el){el.textContent=n===null?'∞':mmss(n);el.classList.toggle('low',n!==null&&n<60)}})},1000);
 
 }

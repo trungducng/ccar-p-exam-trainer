@@ -49,6 +49,21 @@ function normalizeBank(input,entry){
  return bank;
 }
 async function loadJSON(url){const response=await fetch(url,{cache:'no-cache'});if(!response.ok)throw Error('Không tải được / Cannot load '+new URL(url,location.href).pathname+' (HTTP '+response.status+')');return response.json()}
+function preparePublishedProgress(bank,raw,revision){
+ const fail=()=>{throw Error('Bản tiến độ chung không hợp lệ / Invalid published progress snapshot.')};
+ if(!raw||raw.v!==2||raw.code!==bank.meta.code||typeof revision!=='string'||!revision||!raw.p||typeof raw.p!=='object'||Array.isArray(raw.p)||!Array.isArray(raw.history)||!Number.isFinite(Date.parse(raw.exportedAt)))fail();
+ const questions=Object.fromEntries(bank.topics.flatMap(t=>t.questions).map(q=>[q.id,q]));
+ for(const [id,p] of Object.entries(raw.p)){
+  const q=questions[id];if(!q||!p||!Array.isArray(p.a)||![0,1].includes(p.done)||![true,false,null].includes(p.ok)||![0,1].includes(p.flag)||!Number.isInteger(p.n)||p.n<0||typeof p.note!=='string')fail();
+  if(q.type==='mcq'){if(p.a.length>q.answer.length||new Set(p.a).size!==p.a.length||p.a.some(k=>!q.options.some(o=>o.k===k)))fail()}
+  else if(q.type==='yesno'){if(p.a.length!==q.rows.length||p.a.some(v=>v!==null&&v!=='Y'&&v!=='N'))fail()}
+  else if(p.a.length!==q.blanks.length||p.a.some((v,i)=>v!==null&&(!Number.isInteger(v)||v<0||v>=q.blanks[i].opts.length)))fail();
+  if(p.ok!==null&&!p.done)fail();
+ }
+ for(const h of raw.history)if(!h||!Number.isFinite(h.pct)||h.pct<0||h.pct>100||!Number.isInteger(h.c)||!Number.isInteger(h.t)||h.c<0||h.t<1||h.c>h.t||!Number.isFinite(h.secs)||h.secs<0||!Number.isFinite(Date.parse(h.at)))fail();
+ return {revision,exportedAt:raw.exportedAt,data:JSON.parse(JSON.stringify({p:raw.p,history:raw.history}))};
+}
+
 async function boot(){
  const status=document.getElementById('loadStatus'),tabs=document.getElementById('certTabs');
  const resize=()=>document.documentElement.style.setProperty('--top',Math.ceil(document.getElementById('mast').getBoundingClientRect().height)+'px');
@@ -63,7 +78,12 @@ async function boot(){
   tabs.replaceChildren(...certs.map(c=>{const a=document.createElement('a'),url=new URL(location.href);url.searchParams.set('cert',c.id);url.hash='';a.href=url.href;a.className='cert-tab';a.textContent=c.code;a.title=typeof c.title==='string'?c.title:c.title?.en||c.code;if(c.id===selected.id)a.setAttribute('aria-current','page');return a}));resize();
   const bankURL=new URL(selected.file,manifestURL);if(!['https:','http:','file:'].includes(bankURL.protocol))throw Error('Đường dẫn dữ liệu không hợp lệ / Invalid data URL.');
   const data=normalizeBank(await loadJSON(bankURL),selected);
-  startTrainer(data);
+  let publishedProgress=null;
+  if(selected.progress){
+   if(typeof selected.progress.file!=='string'||typeof selected.progress.revision!=='string')throw Error('Cấu hình bản tiến độ chung không hợp lệ / Invalid published progress configuration.');
+   publishedProgress=preparePublishedProgress(data,await loadJSON(new URL(selected.progress.file,manifestURL)),selected.progress.revision);
+  }
+  startTrainer(data,publishedProgress);
   try{localStorage.setItem('examtrainer.activeCert',selected.id)}catch(e){}
   document.querySelector('.app').hidden=false;status.hidden=true;document.querySelectorAll('[data-mode]').forEach(b=>b.disabled=false);document.body.dataset.ready='true';resize();
  }catch(error){

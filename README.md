@@ -98,3 +98,15 @@ python -m http.server 8000
 ```
 
 Sau đó mở `http://localhost:8000`. Bản nhiều file dùng `fetch` để đọc JSON, vì vậy cần HTTP thay vì mở `index.html` qua `file://`. Bản HTML một file trước đây vẫn là bản độc lập đã cung cấp riêng.
+
+## Bản tiến độ chung được xuất bản
+
+CCAR-P có bản tiến độ JSON tại `data/progress/ccar-p.json`, được khai báo bằng `progress.file` và `progress.revision` trong `data/certs.json`. Đây là bản chụp tĩnh công khai, không phải đồng bộ trực tiếp hay cơ sở dữ liệu.
+
+Mỗi bản có revision riêng. Lần đầu một trình duyệt gặp revision mới, ứng dụng thay phần đáp án/ghi chú/cờ và lịch sử của đúng cert bằng bản chung. Nếu đã có dữ liệu trên máy, bản gốc được sao lưu nguyên vẹn tại `localStorage["examtrainer.CCAR-P.before-snapshot." + revision]` trước khi áp dụng. Ngôn ngữ, theme và bài thi đang dở trên máy được giữ. Nếu không thể sao lưu dữ liệu hiện có, ứng dụng dừng nạp bản chung và hiển thị hướng dẫn, không ghi đè dữ liệu cũ.
+
+Sau khi đã áp dụng cùng revision, làm thêm, nhập tiến độ hoặc xóa tiến độ chỉ tác động trình duyệt đó và vẫn được giữ qua lần tải lại. Không tự ghi dữ liệu lên GitHub. Chỉ khi có bản chung với revision mới thì trình duyệt mới nạp lại bản chung. Các cert không khai báo progress vẫn hoạt động như trước.
+
+Để cập nhật: dùng JSON v2 từ nút Xuất tiến độ, kiểm tra `code`, thay file của đúng cert và đổi `progress.revision` sang một giá trị mới (nên gồm thời điểm xuất và mã băm nội dung). Không dùng cùng revision cho hai nội dung khác nhau. Bản JSON xuất hiện tại gồm đáp án, ghi chú, cờ và lịch sử; không chứa bài thi đang dở.
+
+Có thể đọc lại bản sao lưu trong Developer Tools → Application → Local Storage. Nội dung sao lưu chứa `p`, `history`, `exam`, `lang`, `theme` và revision trước đó nếu có. Các bản sao lưu chỉ tồn tại trên đúng trình duyệt/thiết bị đã nạp bản mới.
