@@ -11,6 +11,10 @@
 - `data/ccar-p.json`: toàn bộ 126 câu CCAR-P, giải thích tiếng Việt và liên kết domain/bài học.
 - `data/ccao-f.json`: 119 câu CCAO-F (Associate Foundations), giải thích tiếng Việt và liên kết domain/bài học.
 - `data/cca-f.json`: 131 câu CCA-F (Architect Foundations), giải thích tiếng Việt và liên kết chương trình CCAR-F trên trang guide. Giữ mã `CCA-F` theo nguồn.
+- `data/aws-aip.json`: 136 câu AIP-C01 (AWS Generative AI Developer Professional).
+- `data/aws-scs.json`: 143 câu SCS-C03 (AWS Security Specialty), gồm 7 câu dropdown nhiều dòng.
+
+Hai bộ AWS có giải thích tiếng Việt, giữ nguyên đáp án nguồn và không gắn liên kết cert guide. Đoạn chính sách/mã nhiều dòng được tách để dễ đọc.
 
 Câu CCAO-F số 105 giữ đáp án gốc nhưng được đánh dấu độ tin cậy thấp vì thứ tự bước trong nguồn cần kiểm chứng; ghi chú được nêu ngay trong giải thích.
 

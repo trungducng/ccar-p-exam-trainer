@@ -17,6 +17,18 @@
       "code": "CCA-F",
       "title": "Claude Certified Architect – Foundations",
       "file": "./cca-f.json"
+    },
+    {
+      "id": "aws-aip",
+      "code": "AIP-C01",
+      "title": "AWS Certified Generative AI Developer – Professional",
+      "file": "./aws-aip.json"
+    },
+    {
+      "id": "aws-scs",
+      "code": "SCS-C03",
+      "title": "AWS Certified Security – Specialty",
+      "file": "./aws-scs.json"
     }
   ]
 }
